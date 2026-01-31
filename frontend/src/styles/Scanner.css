@@ -1,0 +1,66 @@
+.scanner-container {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.scanner-container h1 {
+  text-align: center;
+  margin-bottom: 2rem;
+  color: #333;
+}
+
+.scanner-box {
+  margin: 1rem 0;
+}
+
+#qr-reader {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+#qr-reader__dashboard {
+  margin-top: 1rem;
+}
+
+.message-box {
+  text-align: center;
+  padding: 2rem;
+}
+
+.message-box p {
+  font-size: 1.2rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message-box .success {
+  color: #0a0;
+}
+
+.message-box .error {
+  color: #c33;
+}
+
+.message-box button {
+  margin-top: 1rem;
+}
+
+@media (max-width: 600px) {
+  .scanner-container {
+    margin: 1rem 0;
+    padding: 1rem;
+  }
+
+  #qr-reader__dashboard {
+    margin-top: 0.5rem;
+  }
+}

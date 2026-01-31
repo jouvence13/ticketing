@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// User model - Utilisateurs (acheteurs et organisateurs)
+model User {
+  id        Int     @id @default(autoincrement())
+  email     String  @unique
+  name      String
+  password  String
+  phone     String?
+  avatar    String?
+  role      String  @default("user") // user, organizer, admin
+  
+  // Relations
+  events    Event[]
+  tickets   Ticket[]
+  scannedTickets Ticket[] @relation("ScannedBy")
+  favorites Favorite[]
+  reviews   Review[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Event model - Événements
+model Event {
+  id            Int     @id @default(autoincrement())
+  title         String
+  description   String  @db.Text
+  date          DateTime
+  location      String
+  image         String?
+  category      String  @default("autre") // musique, sport, cinema, art, autre
+  totalTickets  Int
+  ticketsSold   Int     @default(0)
+  price         Float
+  status        String  @default("draft") // draft, published, cancelled, completed
+  rating        Float   @default(0)
+  reviewCount   Int     @default(0)
+  
+  // Foreign Keys
+  organizerId   Int
+  organizer     User    @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  
+  // Relations
+  tickets       Ticket[]
+  favorites     Favorite[]
+  reviews       Review[]
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("events")
+  @@index([organizerId])
+  @@index([status])
+  @@index([date])
+  @@index([category])
+}
+
+// Ticket model - Tickets
+model Ticket {
+  id            Int     @id @default(autoincrement())
+  ticketNumber  String  @unique
+  qrCode        String  @db.LongText
+  isScanned     Boolean @default(false)
+  scannedAt     DateTime?
+  price         Float
+  purchaseDate  DateTime @default(now())
+  
+  // Foreign Keys
+  eventId       Int
+  event         Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  buyerId       Int
+  buyer         User    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  
+  scannedById   Int?
+  scannedBy     User?   @relation("ScannedBy", fields: [scannedById], references: [id], onDelete: SetNull)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("tickets")
+  @@index([eventId])
+  @@index([buyerId])
+  @@index([ticketNumber])
+  @@index([isScanned])
+}
+
+// Favorite model - Événements favoris
+model Favorite {
+  id        Int     @id @default(autoincrement())
+  
+  // Foreign Keys
+  eventId   Int
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  userId    Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+  @@map("favorites")
+  @@index([userId])
+}
+
+// Review model - Avis
+model Review {
+  id        Int     @id @default(autoincrement())
+  rating    Int     // 1-5 stars
+  comment   String? @db.Text
+  
+  // Foreign Keys
+  eventId   Int
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  userId    Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, userId])
+  @@map("reviews")
+  @@index([eventId])
+  @@index([userId])
+}

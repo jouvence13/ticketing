@@ -1,0 +1,30 @@
+# Ignorer les dépendances
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Ignorer les fichiers de build
+dist/
+build/
+.next/
+out/
+
+# Ignorer les fichiers d'environnement
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
