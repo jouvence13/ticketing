@@ -1,6 +1,9 @@
 # Application de Vente de Tickets
 
-Une application web complète pour la vente et la gestion de tickets pour événements avec fonctionnalité de scan QR.
+Application Web de Vente & Contrôle de Billets (QR Code)
+
+Une application web complète dédiée à la vente, la gestion et le contrôle d’accès aux événements grâce à des billets numériques et un système de scan QR.
+L’objectif principal est de réduire fortement les longues files d’attente à l’entrée causées par la vérification manuelle des tickets papier, en proposant un contrôle rapide, fiable et sécurisé via smartphone.
 
 ## Fonctionnalités
 

@@ -115,6 +115,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ isLogin = true }) => {
             </>
           )}
         </p>
+        {isLogin && (
+          <p className="toggle-auth">
+            <a href="/forgot-password">Mot de passe oublié ?</a>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -23,6 +23,17 @@ interface Event {
   totalTickets: number;
   ticketsSold: number;
   status: string;
+  ticketTypes?: {
+    id: number;
+    name: string;
+    price: number;
+    totalTickets: number;
+    ticketsSold: number;
+    entryPolicy?: string;
+    maxEntries?: number;
+    validFrom?: string | null;
+    validTo?: string | null;
+  }[];
   organizer?: {
     id: number;
     name: string;
@@ -39,6 +50,7 @@ export const EventDetailsPage: React.FC = () => {
   const [error, setError] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [purchasing, setPurchasing] = useState(false);
+  const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<number | null>(null);
 
   const loadEvent = async () => {
     try {
@@ -52,6 +64,9 @@ export const EventDetailsPage: React.FC = () => {
       const data = await eventService.getEventById(eventId);
       console.log('Event data received:', data);
       setEvent(data);
+      if (data?.ticketTypes?.length) {
+        setSelectedTicketTypeId(data.ticketTypes[0].id);
+      }
       setError('');
     } catch (err: any) {
       console.error('Erreur:', err);
@@ -80,7 +95,7 @@ export const EventDetailsPage: React.FC = () => {
 
     setPurchasing(true);
     try {
-      await ticketService.buyTicket(eventId!, quantity);
+      await ticketService.buyTicket(eventId!, quantity, selectedTicketTypeId ? selectedTicketTypeId.toString() : undefined);
       alert(`${quantity} ticket(s) acheté(s) avec succès!`);
       setQuantity(1);
       loadEvent();
@@ -93,12 +108,18 @@ export const EventDetailsPage: React.FC = () => {
 
   const getAvailableTickets = () => {
     if (!event) return 0;
+    const selectedType = event.ticketTypes?.find((t) => t.id === selectedTicketTypeId);
+    if (selectedType) {
+      return selectedType.totalTickets - selectedType.ticketsSold;
+    }
     return event.totalTickets - event.ticketsSold;
   };
 
   const getTotalPrice = () => {
     if (!event) return 0;
-    return (event.price * quantity).toFixed(2);
+    const selectedType = event.ticketTypes?.find((t) => t.id === selectedTicketTypeId);
+    const price = selectedType?.price ?? event.price;
+    return (price * quantity).toFixed(2);
   };
 
   if (loading) {
@@ -125,6 +146,7 @@ export const EventDetailsPage: React.FC = () => {
 
   const availableTickets = getAvailableTickets();
   const canBuy = availableTickets > 0 && new Date(event.date) > new Date();
+  const selectedType = event.ticketTypes?.find((t) => t.id === selectedTicketTypeId);
 
   return (
     <div className="event-details-container">
@@ -198,7 +220,9 @@ export const EventDetailsPage: React.FC = () => {
               <div className="tickets-stats">
                 <div className="stat-item">
                   <span className="stat-label">Tickets vendus</span>
-                  <span className="stat-value">{event.ticketsSold}/{event.totalTickets}</span>
+                  <span className="stat-value">
+                    {selectedType ? `${selectedType.ticketsSold}/${selectedType.totalTickets}` : `${event.ticketsSold}/${event.totalTickets}`}
+                  </span>
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">Disponibles</span>
@@ -209,7 +233,9 @@ export const EventDetailsPage: React.FC = () => {
                 <div
                   className="progress-fill-large"
                   style={{
-                    width: `${(event.ticketsSold / event.totalTickets) * 100}%`,
+                    width: `${selectedType
+                      ? (selectedType.totalTickets === 0 ? 0 : (selectedType.ticketsSold / selectedType.totalTickets) * 100)
+                      : (event.totalTickets === 0 ? 0 : (event.ticketsSold / event.totalTickets) * 100)}%`,
                   }}
                 ></div>
               </div>
@@ -221,9 +247,32 @@ export const EventDetailsPage: React.FC = () => {
               <div className="price-section">
                 <span className="price-label">Prix par ticket</span>
                 <span className="price-value">
-                  <FaEuroSign /> {event.price.toFixed(2)}
+                  <FaEuroSign /> {(selectedType?.price ?? event.price).toFixed(2)}
                 </span>
               </div>
+
+              {event.ticketTypes && event.ticketTypes.length > 0 && (
+                <div className="ticket-type-section">
+                  <label htmlFor="ticketType">Type de billet</label>
+                  <select
+                    id="ticketType"
+                    value={selectedTicketTypeId ?? ''}
+                    onChange={(e) => setSelectedTicketTypeId(parseInt(e.target.value))}
+                    disabled={purchasing}
+                  >
+                    {event.ticketTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name} • {type.price.toFixed(2)}€
+                      </option>
+                    ))}
+                  </select>
+                  {selectedType && (
+                    <small className="ticket-type-meta">
+                      Disponible: {selectedType.totalTickets - selectedType.ticketsSold}
+                    </small>
+                  )}
+                </div>
+              )}
 
               {canBuy ? (
                 <>

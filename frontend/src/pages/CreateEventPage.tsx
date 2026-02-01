@@ -15,6 +15,16 @@ interface FormData {
   imageUrl: string;
 }
 
+interface TicketTypeForm {
+  name: string;
+  price: string;
+  totalTickets: string;
+  entryPolicy: 'single' | 'per_day' | 'multiple';
+  maxEntries: string;
+  validFrom: string;
+  validTo: string;
+}
+
 export const CreateEventPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -22,6 +32,7 @@ export const CreateEventPage: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeForm[]>([]);
   const [formData, setFormData] = useState<FormData>({
     title: '',
     description: '',
@@ -81,6 +92,8 @@ export const CreateEventPage: React.FC = () => {
     setSuccess('');
 
     try {
+      const hasTicketTypes = ticketTypes.length > 0;
+
       if (!formData.title.trim()) {
         throw new Error('Le titre est requis');
       }
@@ -93,21 +106,56 @@ export const CreateEventPage: React.FC = () => {
       if (!formData.location.trim()) {
         throw new Error('Le lieu est requis');
       }
-      if (!formData.totalTickets || parseInt(formData.totalTickets) <= 0) {
-        throw new Error('Le nombre de tickets doit être supérieur à 0');
+      if (!hasTicketTypes) {
+        if (!formData.totalTickets || parseInt(formData.totalTickets) <= 0) {
+          throw new Error('Le nombre de tickets doit être supérieur à 0');
+        }
+        if (!formData.price || parseFloat(formData.price) <= 0) {
+          throw new Error('Le prix doit être supérieur à 0');
+        }
       }
-      if (!formData.price || parseFloat(formData.price) <= 0) {
-        throw new Error('Le prix doit être supérieur à 0');
+
+      if (hasTicketTypes) {
+        ticketTypes.forEach((type, index) => {
+          if (!type.name.trim()) {
+            throw new Error(`Le nom du type de billet #${index + 1} est requis`);
+          }
+          if (!type.totalTickets || parseInt(type.totalTickets) <= 0) {
+            throw new Error(`Le nombre de tickets du type #${index + 1} doit être supérieur à 0`);
+          }
+          if (!type.price || parseFloat(type.price) <= 0) {
+            throw new Error(`Le prix du type #${index + 1} doit être supérieur à 0`);
+          }
+        });
       }
+
+      const totalTicketsFromTypes = hasTicketTypes
+        ? ticketTypes.reduce((sum, t) => sum + parseInt(t.totalTickets || '0'), 0)
+        : parseInt(formData.totalTickets);
+
+      const minPriceFromTypes = hasTicketTypes
+        ? Math.min(...ticketTypes.map((t) => parseFloat(t.price || '0')))
+        : parseFloat(formData.price);
 
       const eventData = {
         title: formData.title.trim(),
         description: formData.description.trim(),
         date: formData.date,
         location: formData.location.trim(),
-        totalTickets: parseInt(formData.totalTickets),
-        price: parseFloat(formData.price),
+        totalTickets: totalTicketsFromTypes,
+        price: minPriceFromTypes,
         image: formData.imageUrl.trim() || null,
+        ticketTypes: hasTicketTypes
+          ? ticketTypes.map((t) => ({
+              name: t.name.trim(),
+              price: parseFloat(t.price),
+              totalTickets: parseInt(t.totalTickets),
+              entryPolicy: t.entryPolicy,
+              maxEntries: parseInt(t.maxEntries || '1'),
+              validFrom: t.validFrom || null,
+              validTo: t.validTo || null,
+            }))
+          : [],
       };
 
       await eventService.createEvent(eventData);
@@ -283,6 +331,124 @@ export const CreateEventPage: React.FC = () => {
               disabled={loading}
             />
           </div>
+        </div>
+
+        <div className="form-group">
+          <label>Types de billets (optionnel)</label>
+          {ticketTypes.map((type, index) => (
+            <div key={index} className="ticket-type-row">
+              <input
+                type="text"
+                placeholder="Nom (VIP, Standard...)"
+                value={type.name}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, name: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <input
+                type="number"
+                placeholder="Prix"
+                min="0.01"
+                step="0.01"
+                value={type.price}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, price: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <input
+                type="number"
+                placeholder="Quantité"
+                min="1"
+                value={type.totalTickets}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, totalTickets: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <select
+                value={type.entryPolicy}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, entryPolicy: e.target.value as TicketTypeForm['entryPolicy'] } : t))
+                  )
+                }
+                disabled={loading}
+              >
+                <option value="single">Entrée unique</option>
+                <option value="per_day">1 entrée / jour</option>
+                <option value="multiple">Entrées multiples</option>
+              </select>
+              <input
+                type="number"
+                placeholder="Max entrées"
+                min="1"
+                value={type.maxEntries}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, maxEntries: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <input
+                type="date"
+                value={type.validFrom}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, validFrom: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <input
+                type="date"
+                value={type.validTo}
+                onChange={(e) =>
+                  setTicketTypes((prev) =>
+                    prev.map((t, i) => (i === index ? { ...t, validTo: e.target.value } : t))
+                  )
+                }
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setTicketTypes((prev) => prev.filter((_, i) => i !== index))}
+                disabled={loading}
+              >
+                Supprimer
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() =>
+              setTicketTypes((prev) => [
+                ...prev,
+                {
+                  name: '',
+                  price: '',
+                  totalTickets: '',
+                  entryPolicy: 'single',
+                  maxEntries: '1',
+                  validFrom: '',
+                  validTo: '',
+                },
+              ])
+            }
+            disabled={loading}
+          >
+            Ajouter un type de billet
+          </button>
         </div>
 
         <div className="form-actions">

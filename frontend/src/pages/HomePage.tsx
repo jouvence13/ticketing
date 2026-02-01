@@ -5,14 +5,14 @@ import { useAuth } from '../context/AuthContext';
 import '../styles/HomePage.css';
 
 interface Event {
-  id: string;
+  id: number;
   title: string;
   description: string;
   date: string;
   location: string;
   price: number;
   totalTickets: number;
-  soldTickets: number;
+  ticketsSold: number;
   status: string;
   image?: string;
   rating?: number;
@@ -48,12 +48,12 @@ export const HomePage: React.FC = () => {
   const renderStars = (rating: number | undefined) => {
     if (!rating || rating <= 0) return null;
     const fullStars = Math.floor(rating);
-    const stars = [];
+    const stars: JSX.Element[] = [];
     for (let i = 0; i < 5; i++) {
       stars.push(
         <span key={i} className={`star ${i < fullStars ? 'filled' : ''}`}>
-          ★
-        </span>
+         ★
+       </span>
       );
     }
     return <div className="stars">{stars}</div>;
@@ -93,7 +93,7 @@ export const HomePage: React.FC = () => {
         ) : (
           <div className="featured-grid">
             {events.map(event => {
-              const availableTickets = event.totalTickets - event.soldTickets;
+              const availableTickets = event.totalTickets - event.ticketsSold;
               return (
                 <div key={event.id} className="featured-card">
                   {/* Image */}

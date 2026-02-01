@@ -1,12 +1,19 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { HomePage } from './pages/HomePage';
 import { EventsList } from './pages/EventsList';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ScannerPage } from './pages/ScannerPage';
 import { CreateEventPage } from './pages/CreateEventPage';
 import { MyEventsPage } from './pages/MyEventsPage';
+import { MyTicketsPage } from './pages/MyTicketsPage';
+import { AdminPage } from './pages/AdminPage';
+import { EventStatsPage } from './pages/EventStatsPage';
+import AgentManagementPage from './pages/AgentManagementPage';
+import { AdvancedStatsPage } from './pages/AdvancedStatsPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
 
@@ -44,6 +51,31 @@ function AppContent() {
                       </li>
                     </>
                   )}
+                  {(user.role === 'admin' || user.role === 'scanner') && (
+                    <li>
+                      <Link to="/scanner">Scanner</Link>
+                    </li>
+                  )}
+                  {(user.role === 'admin' || user.role === 'organizer') && (
+                    <li>
+                      <Link to="/stats">Statistiques</Link>
+                    </li>
+                  )}
+                  {user.role === 'admin' && (
+                    <>
+                      <li>
+                        <Link to="/admin">Admin</Link>
+                      </li>
+                      <li>
+                        <Link to="/agents/manage">Gestion Agents</Link>
+                      </li>
+                    </>
+                  )}
+                  {user.role === 'organizer' && (
+                    <li>
+                      <Link to="/agents/manage">Gestion Agents</Link>
+                    </li>
+                  )}
                   {user.role === 'user' && (
                     <li>
                       <Link to="/my-tickets">Mes tickets</Link>
@@ -77,6 +109,8 @@ function AppContent() {
             <Route path="/event/:eventId" element={user ? <EventDetailsPage /> : <Navigate to="/login" />} />
             <Route path="/login" element={!user ? <AuthPage isLogin={true} /> : <Navigate to="/" />} />
             <Route path="/register" element={!user ? <AuthPage isLogin={false} /> : <Navigate to="/" />} />
+            <Route path="/forgot-password" element={!user ? <ForgotPasswordPage /> : <Navigate to="/" />} />
+            <Route path="/reset-password" element={!user ? <ResetPasswordPage /> : <Navigate to="/" />} />
             <Route 
               path="/create-event" 
               element={user?.role === 'organizer' ? <CreateEventPage /> : <Navigate to="/" />} 
@@ -87,7 +121,31 @@ function AppContent() {
             />
             <Route 
               path="/scanner" 
-              element={user?.role === 'organizer' ? <ScannerPage /> : <Navigate to="/" />} 
+              element={user?.role === 'organizer' || user?.role === 'admin' || user?.role === 'scanner' ? <ScannerPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/my-tickets" 
+              element={user?.role === 'user' ? <MyTicketsPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/admin" 
+              element={user?.role === 'admin' ? <AdminPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/agents/manage" 
+              element={user?.role === 'organizer' || user?.role === 'admin' ? <AgentManagementPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/stats" 
+              element={user?.role === 'organizer' || user?.role === 'admin' ? <AdvancedStatsPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/stats/:eventId" 
+              element={user?.role === 'organizer' || user?.role === 'admin' ? <AdvancedStatsPage /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/event/:eventId/stats" 
+              element={user?.role === 'organizer' || user?.role === 'admin' ? <EventStatsPage /> : <Navigate to="/" />} 
             />
           </Routes>
         </main>

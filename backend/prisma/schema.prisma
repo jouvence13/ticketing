@@ -18,14 +18,18 @@ model User {
   password  String
   phone     String?
   avatar    String?
-  role      String  @default("user") // user, organizer, admin
+  role      String  @default("user") // user, organizer, scanner, admin
+  resetTokenHash String?
+  resetTokenExpires DateTime?
   
   // Relations
   events    Event[]
   tickets   Ticket[]
   scannedTickets Ticket[] @relation("ScannedBy")
+  ticketScans TicketScan[]
   favorites Favorite[]
   reviews   Review[]
+  agentPermissions AgentPermission[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -55,8 +59,10 @@ model Event {
   
   // Relations
   tickets       Ticket[]
+  ticketTypes   TicketType[]
   favorites     Favorite[]
   reviews       Review[]
+  entryPoints   EntryPoint[]
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -68,6 +74,32 @@ model Event {
   @@index([category])
 }
 
+// TicketType model - Types de billets
+model TicketType {
+  id            Int      @id @default(autoincrement())
+  name          String
+  price         Float
+  totalTickets  Int
+  ticketsSold   Int      @default(0)
+  entryPolicy   String   @default("single") // single, per_day, multiple
+  maxEntries    Int      @default(1)
+  validFrom     DateTime?
+  validTo       DateTime?
+
+  // Foreign Keys
+  eventId       Int
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Relations
+  tickets       Ticket[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("ticket_types")
+  @@index([eventId])
+}
+
 // Ticket model - Tickets
 model Ticket {
   id            Int     @id @default(autoincrement())
@@ -75,18 +107,32 @@ model Ticket {
   qrCode        String  @db.LongText
   isScanned     Boolean @default(false)
   scannedAt     DateTime?
+  entryCount    Int     @default(0)
+  lastScannedAt DateTime?
+  status        String  @default("active") // active, blocked, cancelled, refunded
   price         Float
   purchaseDate  DateTime @default(now())
+  
+  // Cancellation fields
+  cancelledAt   DateTime?
+  cancellationReason String? @db.Text
+  refundedAt    DateTime?
+  refundAmount  Float?
   
   // Foreign Keys
   eventId       Int
   event         Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  ticketTypeId  Int?
+  ticketType    TicketType? @relation(fields: [ticketTypeId], references: [id], onDelete: SetNull)
   
   buyerId       Int
   buyer         User    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
   
   scannedById   Int?
   scannedBy     User?   @relation("ScannedBy", fields: [scannedById], references: [id], onDelete: SetNull)
+
+  scans         TicketScan[]
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -96,6 +142,70 @@ model Ticket {
   @@index([buyerId])
   @@index([ticketNumber])
   @@index([isScanned])
+  @@index([status])
+}
+
+// TicketScan model - Historique des scans
+model TicketScan {
+  id          Int      @id @default(autoincrement())
+  direction   String   @default("IN") // IN, OUT
+  scannedAt   DateTime @default(now())
+
+  // Foreign Keys
+  ticketId    Int
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  scannedById Int
+  scannedBy   User     @relation(fields: [scannedById], references: [id], onDelete: Cascade)
+
+  entryPointId Int?
+  entryPoint   EntryPoint? @relation(fields: [entryPointId], references: [id], onDelete: SetNull)
+
+  @@map("ticket_scans")
+  @@index([ticketId])
+  @@index([scannedById])
+  @@index([entryPointId])
+}
+
+// EntryPoint model - Points d'entrée pour les événements
+model EntryPoint {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+
+  // Foreign Keys
+  eventId     Int
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Relations
+  scans       TicketScan[]
+  agentPermissions AgentPermission[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("entry_points")
+  @@index([eventId])
+}
+
+// AgentPermission model - Permissions des agents par point d'entrée
+model AgentPermission {
+  id          Int      @id @default(autoincrement())
+
+  // Foreign Keys
+  agentId     Int
+  agent       User     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  entryPointId Int
+  entryPoint   EntryPoint @relation(fields: [entryPointId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+
+  @@unique([agentId, entryPointId])
+  @@map("agent_permissions")
+  @@index([agentId])
+  @@index([entryPointId])
 }
 
 // Favorite model - Événements favoris

@@ -1,0 +1,110 @@
+.my-tickets-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.my-tickets-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.my-tickets-header h1 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.tickets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.ticket-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  border: 1px solid #eaeaea;
+}
+
+.ticket-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.ticket-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ticket-status {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ticket-status.valid {
+  background: #e7f8ed;
+  color: #1a7f37;
+}
+
+.ticket-status.used {
+  background: #fff3cd;
+  color: #8a6d3b;
+}
+
+.ticket-status.expired {
+  background: #fde8e8;
+  color: #b91c1c;
+}
+
+.ticket-info {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 1rem;
+  align-items: center;
+}
+
+.ticket-meta p {
+  margin: 0.35rem 0;
+  color: #333;
+}
+
+.ticket-qr {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.ticket-qr img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.ticket-scan-info {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.ticket-actions {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  background: #f8fafc;
+  border-radius: 10px;
+}

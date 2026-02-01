@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { eventService } from '../services/api';
+import { eventService, ticketService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { FaPlus, FaTrash, FaEye, FaCheckCircle, FaLock, FaTimesCircle, FaCalendar, FaMapMarkerAlt, FaTicketAlt, FaEuroSign } from 'react-icons/fa';
 import '../styles/MyEvents.css';
@@ -70,6 +70,23 @@ export const MyEventsPage: React.FC = () => {
       alert('Événement supprimé!');
     } catch (err: any) {
       alert('Erreur: ' + (err.response?.data?.message || 'Erreur inconnue'));
+    }
+  };
+
+  const handleExport = async (eventId: number) => {
+    try {
+      const blob = await ticketService.exportEventTickets(eventId.toString());
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `event-${eventId}-tickets.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert('Erreur lors de l\'export');
     }
   };
 
@@ -202,6 +219,18 @@ export const MyEventsPage: React.FC = () => {
                     <FaCheckCircle /> Publier l'événement
                   </button>
                 )}
+                <button
+                  onClick={() => handleExport(event.id)}
+                  className="btn btn-secondary"
+                >
+                  Export CSV
+                </button>
+                <button
+                  onClick={() => navigate(`/event/${event.id}/stats`)}
+                  className="btn btn-secondary"
+                >
+                  Stats
+                </button>
                 <button
                   onClick={() => navigate(`/event/${event.id}`)}
                   className="btn btn-info"
